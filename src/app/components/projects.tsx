@@ -64,6 +64,30 @@ export default function Projects() {
   const layoutRef = useRef<AutoLayout | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
+  // Warm the hover GIFs once the section is about a screen away, so hover
+  // plays instantly. Mouse users only (touch can't hover), and never on
+  // data-saver. One at a time, so it doesn't compete with anything else.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+
+    const io = new IntersectionObserver(
+      async ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        for (const p of projects) {
+          if (p.preview) await loadGif(p.preview).catch(() => gifCache.delete(p.preview!));
+        }
+      },
+      { rootMargin: "100% 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   useAnime(ref, () => {
     animate(".pc-inner", {
       opacity: [0, 1],
