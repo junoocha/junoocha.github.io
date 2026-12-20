@@ -69,7 +69,7 @@ export default function Hero() {
     <section
       id="top"
       ref={rootRef}
-      className="relative flex min-h-svh items-center"
+      className="relative flex min-h-svh items-center overflow-x-clip"
     >
       <div className="mx-auto grid w-full max-w-7xl items-center gap-16 px-6 pt-16 lg:grid-cols-[1.35fr_1fr]">
         <div>

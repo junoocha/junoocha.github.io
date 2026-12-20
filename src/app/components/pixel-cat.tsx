@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { waapi } from "animejs";
+import { spring, waapi } from "animejs";
 
 // # = fur, o = eye, n = nose, . = empty
 const ART = [
@@ -90,10 +90,89 @@ export default function PixelCat() {
       if (hit) waapi.animate(hit, { scale: [1, 1.5, 1], duration: 350, ease: "outQuad" });
     };
 
+    // Easter egg: type "meow" anywhere and the cat bursts apart, then springs back.
+    let typed = "";
+    let lastKey = 0;
+    let exploding = false;
+    let reassembleTimer: number;
+    const bubble = root.parentElement?.querySelector<HTMLElement>(".cat-meow");
+
+    const explode = () => {
+      if (exploding || !root.offsetParent) return; // already going, or cat hidden (small screens)
+      exploding = true;
+      const size = root.clientWidth / COLS; // one pixel cell in px
+      const burst = new Map<Element, { x: number; y: number; r: number }>();
+      all.forEach((el) => {
+        const [r, c] = pos(el);
+        const angle = Math.atan2(r - cr, c - cc) + (Math.random() - 0.5) * 1.2;
+        const dist = size * (2.5 + Math.random() * 4.5);
+        burst.set(el, {
+          x: Math.cos(angle) * dist,
+          y: Math.sin(angle) * dist - size * 2, // a bit upwards: it jumped
+          r: (Math.random() - 0.5) * 540,
+        });
+      });
+      const get = (el: Element) => burst.get(el)!;
+
+      waapi.animate(all, {
+        x: (el: Element) => ["0px", `${get(el).x}px`],
+        y: (el: Element) => ["0px", `${get(el).y}px`],
+        rotate: (el: Element) => ["0deg", `${get(el).r}deg`],
+        duration: 550,
+        ease: "outExpo",
+      });
+      if (bubble) {
+        waapi.animate(bubble, {
+          opacity: [0, 1, 1, 0],
+          y: [10, -6, -10, -18],
+          scale: [0.6, 1.1, 1, 1],
+          duration: 1400,
+          ease: "outQuad",
+        });
+      }
+
+      reassembleTimer = window.setTimeout(() => {
+        const home = waapi.animate(all, {
+          x: (el: Element) => [`${get(el).x}px`, "0px"],
+          y: (el: Element) => [`${get(el).y}px`, "0px"],
+          rotate: (el: Element) => [`${get(el).r}deg`, "0deg"],
+          delay: () => Math.random() * 220,
+          ease: spring({ bounce: 0.45, duration: 900 }),
+        });
+        home.then(() => {
+          // Tidy up the finished burst so later blinks/ripples start clean.
+          all.forEach((el) =>
+            el.getAnimations().forEach((a) => {
+              const props = Object.keys((a.effect as KeyframeEffect).getKeyframes()[0] ?? {});
+              if (props.some((p) => p === "translate" || p === "rotate" || p.startsWith("--"))) a.cancel();
+            })
+          );
+          exploding = false;
+        });
+      }, 550 + 380);
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, [contenteditable='true']")) return;
+      const now = performance.now();
+      if (now - lastKey > 1500) typed = ""; // letters have to come in a row
+      lastKey = now;
+      typed = (typed + e.key.toLowerCase()).slice(-4);
+      if (typed === "meow") {
+        typed = "";
+        explode();
+      }
+    };
+
     root.addEventListener("click", onClick);
     root.addEventListener("pointerover", onOver);
+    window.addEventListener("keydown", onKey);
     return () => {
       window.clearTimeout(blinkTimer);
+      window.clearTimeout(reassembleTimer);
+      window.removeEventListener("keydown", onKey);
       root.removeEventListener("click", onClick);
       root.removeEventListener("pointerover", onOver);
       all.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
@@ -101,7 +180,13 @@ export default function PixelCat() {
   }, []);
 
   return (
-    <div className="flex select-none flex-col items-center gap-4">
+    <div className="relative flex select-none flex-col items-center gap-4">
+      <span
+        aria-hidden
+        className="cat-meow pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 rounded-full bg-fg px-3 py-1 font-mono text-sm font-bold text-bg opacity-0"
+      >
+        meow!
+      </span>
       <div
         ref={ref}
         role="img"
