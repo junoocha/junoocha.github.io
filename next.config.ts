@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["10.0.0.184"],
   // Don't generate AGENTS.md (notes for AI coding tools) on `next dev`.
   agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default nextConfig;
