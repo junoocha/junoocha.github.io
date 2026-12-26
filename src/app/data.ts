@@ -157,7 +157,7 @@ export const projects: Project[] = [
     tech: ["React", "Next.js", "TypeScript"],
     cover: "/projects/tree3-poster.jpg",
     preview: "/projects/tree3.gif",
-    gallery: ["/projects/tree1.jpg", "/projects/tree2.jpg"],
+    gallery: ["/projects/tree4.jpg", "/projects/tree1.jpg", "/projects/tree2.jpg"],
     points: [
       "Recursive binary-tree renderer with frame-based animation using React hooks.",
       "Live controls for branching, angles, colours and animation speed.",
